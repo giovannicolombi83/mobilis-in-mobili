@@ -417,7 +417,7 @@ function cardSheet(id, r, c) {
   const cd = E.card(id); const req = E.requirement(r, c);
   openSheet(`<div class="cardview"><img src="img/m${id}.jpg" alt=""><div><h3>${cd.title}</h3>${cardInfo(id)}
     ${req > cd.req ? `<p class="reason">${L('Le navi vicine alzano il requisito a ', 'Nearby Warships raise the requirement to ', 'Närliggande Krigsskepp höjer kravet till ')}${req}.</p>` : ''}</div></div>
-    ${cd.flavor ? `<hr class="flavor-sep"><p class="flavor">${cd.flavor}</p>` : ''}${closeBtn()}`);
+    ${cd.flavor ? `<hr class="flavor-sep"><p class="flavor">${L(cd.flavor.it, cd.flavor.en, cd.flavor.sv)}</p>` : ''}${closeBtn()}`);
   sheetDo({ x: closeSheet });
 }
 function infoMaelstrom() {

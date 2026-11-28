@@ -4,7 +4,7 @@
    Effetti: '+T' tesoro, '-T' consuma tesoro, '+B' lampadina, '+U' Uprising, '+S' marinaio, '-S' perdi marinaio,
    '-W' consuma relitto, e squilibri 'I:NW' (quadrante) o 'I:W' (metà: si sceglie il quadrante se il token è al centro). */
 (function (root) {
-const C = [
+const C0 = [
   ['Abyssal Cuisine', 'EXPLORE', 1, null, 0, ['I:NW']],
   ['Gold, Zinc and Silver Mines', 'EXPLORE', 2, 'K', 0, ['+T', 'I:NW']],
   ['Pearl Hunters', 'EXPLORE', 2, 'K', 1, ['+T', '+B', 'I:NW']],
@@ -47,7 +47,55 @@ const C = [
   ['Treasure Recovery from Shipwrecks', 'REVOLUTION', 2, 'A', 0, ['-T', '+U', 'I:SE']],
   ['La Vengeur', 'REVOLUTION', 3, 'A', 0, ['+U', 'I:SE']],
   ['South Pole Ice Pack', 'REVOLUTION', 4, 'K', 0, ['I:W', 'I:N']]
-].map((c, i) => ({ id: i, title: c[0], type: c[1], req: c[2], fate: c[3], ship: !!c[4], fx: c[5] }));
-root.MIM_CARDS = C;
-if (typeof module !== 'undefined') module.exports = C;
+];
+/* Testo di colore (flavor text) stampato su ogni carta, trascritto dalle immagini m0–m41, stesso ordine.
+   Correzioni minime rispetto alla stampa: m12 punto finale; m16 virgolette finali spurie; m24 virgolette
+   iniziali spaiate e "feets"→"feet"; m26 "Hate"→"hate"; m39 "Earth-oppressed"→"Earth—oppressed". */
+const FLAVOR = [
+  'What you believe to be red meat, professor, is nothing but sea turtle loin. Likewise, here are dolphin livers that you might mistake for stewed pork. My cook is a skilled food transformer, an expert in preserving and marinating these various ocean delicacies.',
+  'First and foremost, I must point out that on the ocean floor there exist veins of zinc, iron, silver, and gold, whose extraction would certainly be feasible. However, I have not exploited any of these terrestrial metals, preferring instead to derive all my electricity from the sea itself.',
+  'Captain Nemo explained that the Gulf of Mannar is home to some of the richest pearl fisheries, but the methods remain primitive, with divers descending to the ocean floor holding a stone, risking their lives for a scant payment.',
+  'Do you truly suppose, Professor, that the Atlantic and the Pacific Oceans are separated by an insurmountable barrier? What if a submerged passage existed, accessible only to the Nautilus?',
+  'Every part of it, Professor Aronnax, comes from a different place on the globe and has reached me through a covert address.',
+  'Yes, a subterranean passage that I have named the Arabian Tunnel. It begins beneath Suez and leads to the Bay of Pelusium.',
+  'In the vast electric daylight, a massive black shape, completely still, hung motionless in the water… The Nautilus circled around the sunken ship, and for a moment, I managed to read the plaque on its stern: The Florida Sunderland, England.',
+  'At a depth of ten meters, we walked among a swarm of small fish of every species, more numerous than birds in the air and even more agile.',
+  'The Nautilus had entered layers of phosphorescent organisms that, in this darkness, appeared absolutely dazzling. This effect was caused by myriads of tiny luminous creatures, whose brightness increased as they slipped along the metallic hull of our submarine.',
+  'The temperature of the water was rising; the sea itself seemed to boil, while dense columns of steam rose into the air. Beneath us, a submerged volcano was about to erupt.',
+  'No, professor, but it requires electricity to function, batteries to generate electricity, sodium to fuel the batteries, coal to produce sodium, and coal deposits to extract the coal.',
+  'The Torres Strait is about thirty-four leagues wide but is obstructed by an incalculable number of islets, reefs, and rocks that make it nearly impossible to navigate… The situation was truly perilous, yet, as if by magic, the Nautilus seemed to glide right through the center of these raging reefs.',
+  'The Astrolabe came to its aid and ran aground as well… Captain Dumont d’Urville, who later found the remains of these wrecks, erected a simple memorial, a quadrangular pyramid, at Vanikoro to honor the memory of La Pérouse and his unfortunate companions.',
+  'Conseil, whom I had not informed, initially mistook it for a gigantic sea serpent and was already preparing to classify it in his best way.',
+  'I had this land right before my eyes, providing irrefutable evidence of the catastrophe that had struck it!',
+  'Captain Nemo unfurled a black flag bearing a gold ‘N’ on its quartered bunting.',
+  'The Nautilus is composed of two hulls, one inside the other; between them, connecting them, are T-shaped iron bars that give this vessel maximum rigidity.',
+  'There is a powerful, obedient, swift, and effortless force that can be adapted to any use and reigns supreme aboard my ship. It does everything. It lights me, warms me, is the soul of my mechanical equipment. This force is electricity.',
+  '12,000, Professor Aronnax. They’re my sole remaining ties with dry land. But I was done with the shore the day my Nautilus submerged for the first time under the waters.',
+  'Oh, I could produce the necessary air onboard, but it would be useless since I can surface whenever I wish.',
+  'Sodium batteries have been discovered to generate greater energy, and their electromotive force is twice that of zinc batteries.',
+  'The Nautilus sailed through waves of milky white. As far as the eye could see, the ocean seemed transformed into milk… this whiteness was due to the presence of myriads of tiny creatures called infusoria, a sort of small, colorless gelatinous fireflies.',
+  'These glass capsules are coated with a steel strip and weighted with a lead base; they are true small Leyden jars charged with high-voltage electricity. They explode on the slightest impact, and the animal, no matter how strong, falls dead instantly.',
+  'This tank is secured to the back with straps, like a soldier’s backpack. Its upper part forms a box where the air is regulated through a bellows mechanism and can only be released at the correct pressure.',
+  'I realized that Ned Land’s irritation was making him increasingly furious. Gradually, I heard those already-mentioned curses rise from the depths of his throat, and I saw his movements become menacing again. He stood up, pacing like a caged wild beast, striking the walls with his feet and fists.',
+  '“Oh, ship of a cursed nation, do you know who I am?” he roared with his mighty voice. “And I don’t need your colors to recognize you! Look! I will show you mine!”',
+  '“I am the law, I am the tribunal! I am the oppressed, and there lie my oppressors! Thanks to them, I have witnessed the destruction of everything I loved, everything I adored and revered: homeland, wife, children, father, and mother! There lies all that I hate! Not another word from you.”',
+  '“Professor Aronnax,” said Captain Nemo, “today I will answer you exactly as I did seven months ago: those who board the Nautilus must never leave it.”',
+  'At that moment, indistinct chords rose from the organ: melancholic harmonies of an indefinable hymn, true supplications from a soul yearning to break its earthly bonds. I listened with all my senses, scarcely breathing, completely absorbed.',
+  'At the cry, the entire crew rushed toward the harpooner. My heart pounded as if it would burst. The monster flared with an intense glow and lunged at us.',
+  'Just at that moment, lunch was served… but as soon as we finished eating, we were struck by an irresistible drowsiness. It was evident that some soporific substance had been added to the food.',
+  'Captain Nemo let out a cry and leaped forward. We rushed after him. What a scene! Seized by a tentacle and stuck to its suction cups, the poor man dangled in the air, at the mercy of this enormous appendage.',
+  'Thanks to them, I have witnessed the destruction of everything I loved, everything I adored and revered: homeland, wife, children, father, and mother! There lies all that I hate!',
+  'Captain Nemo quickly revived the poor man. With vigorous massages, little by little, he regained consciousness. The rescued man, confused, trembled as Captain Nemo handed him a pouch of pearls—an invaluable gift from the Man of the Waters.',
+  'There was no doubt: it was a hard, impenetrable body, certainly not that soft mass which makes up the bodies of the great marine mammals. There was no doubt: we were standing on the deck of a kind of underwater vessel which, as far as I could judge, had the shape of an immense steel fish.',
+  'And I also understood to whom Captain Nemo’s millions were destined when the Nautilus sailed in the waters of insurgent Crete.',
+  '“Do you know who I am, ship of the accursed nation?” he roared in a powerful voice. “I do not need your flag to recognize you!”',
+  'Faithful companions in death.',
+  'We were in horror, at the height of terror, with circulation suspended, no nervous reaction left, drenched in the cold sweat of death.',
+  'Who tells you I won’t put it to good use? Do you think I am unaware of the existence of suffering beings on this Earth—oppressed peoples, poor and unfortunate souls in need of aid, victims in need of vengeance?',
+  'The ship, after a heroic battle against English vessels, completely dismasted and with a third of the crew incapacitated, preferred to sink with its three hundred and fifty-six men rather than surrender. With the flag nailed to the stern, it disappeared.',
+  '“The ice pack,” Ned explained. I could tell from his tone that, for him, as for all the navigators who had come before us, it was an insurmountable obstacle.'
+];
+const CARDS = C0.map((c, i) => ({ id: i, title: c[0], type: c[1], req: c[2], fate: c[3], ship: !!c[4], fx: c[5], flavor: FLAVOR[i] }));
+root.MIM_CARDS = CARDS;
+if (typeof module !== 'undefined') module.exports = CARDS;
 })(typeof window !== 'undefined' ? window : globalThis);

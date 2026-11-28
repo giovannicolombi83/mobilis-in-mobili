@@ -129,6 +129,8 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:0;background:none
 .sheet-btns button:disabled{opacity:.45}
 .reason{color:#ffb3ad;font-size:14px}
 .fxlist{padding-left:18px;margin:4px 0;font-size:14px;line-height:1.5}
+.flavor-sep{border:0;height:1px;margin:14px 6px 10px;background:linear-gradient(90deg,transparent,var(--gold) 20%,var(--gold) 80%,transparent);opacity:.7}
+.sheet-body p.flavor{margin:0 4px;font-style:italic;font-size:14.5px;line-height:1.55;color:var(--gold2);text-align:center;opacity:.9;-webkit-user-select:text;user-select:text}
 .thumbs{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
 .thumbs img{width:56px;border-radius:4px}
 .tbl{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}

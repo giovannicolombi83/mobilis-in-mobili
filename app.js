@@ -178,7 +178,7 @@ function toast(html, cls) { const t = document.createElement('div'); t.className
 
 // ------------------------------------------------ bersagli dell'umano
 function targets() {
-  const s = S(); const t = { cells: {}, ships: {}, ch: {}, q: {} };
+  const s = S(); const t = { cells: {}, ships: {}, ch: {}, q: {}, steps: {} };
   if (ui.busy || !human()) return t;
   const P = s.pending;
   if (P) {
@@ -187,6 +187,8 @@ function targets() {
     if (P.kind === 'NEM_SINK') for (const o of P.options) t.ships[o.join(':')] = () => E.choose(o);
     return t;
   }
+  // solitario: frecce passo per passo (la Nemesis segue come una coda)
+  if (ui.sel && ui.sel.kind === 'NAV' && ui.sel.path) { for (const o of E.navStepTargets(ui.sel.path)) t.steps[o.r + ',' + o.c] = o.dir; return t; }
   if (ui.sel && ui.sel.kind === 'NAV') { for (const n of E.navTargets()) t.cells[n.r + ',' + n.c] = () => E.act({ t: 'NAV', r: n.r, c: n.c }); return t; }
   if (ui.sel && ui.sel.kind === 'ATTACK') { for (const [R, sp] of E.attackTargets()) t.ships[R + ':' + sp] = () => E.act({ t: 'ATTACK', route: R, s: sp }); return t; }
   for (const c of CH) if (s.ch[c].s > 0) t.ch[c] = 'menu';
@@ -235,6 +237,24 @@ function promptText() {
     NEM_SINK: L('La Nemesis affonda una nave: tocca quale.', 'The Nemesis sinks a Warship: tap which one.', 'Nemesis sänker ett Krigsskepp: tryck på vilket.')
   }[P.kind];
   const nav = E.power('NAVIGATE'), atk = E.power('ATTACK');
+  if (ui.sel && ui.sel.kind === 'NAV' && ui.sel.path) {
+    const path = ui.sel.path, used = path.length - 1, end = path[used];
+    if (used > 0 && E.isMaelstrom(end[0], end[1])) return L('Sei nel <b>Maelstrom</b>: se confermi, la partita finisce.', 'You are in the <b>Maelstrom</b>: if you confirm, the game ends.', 'Du är i <b>Maelstrom</b>: bekräftar du slutar spelet.');
+    let h = used === 0
+      ? L(`Navigate ${nav}: scegli la rotta con le frecce, un passo alla volta. La Nemesis ti segue sulla carta che lasci.`, `Navigate ${nav}: choose the route with the arrows, one step at a time. The Nemesis follows you onto the card you leave.`, `Navigate ${nav}: välj rutten med pilarna, ett steg i taget. Nemesis följer dig till kortet du lämnar.`)
+      : E.navStepTargets(path).length
+        ? L(`Navigate: passo ${used} di ${nav}. Continua con le frecce o fermati qui.`, `Navigate: step ${used} of ${nav}. Keep going with the arrows or stop here.`, `Navigate: steg ${used} av ${nav}. Fortsätt med pilarna eller stanna här.`)
+        : used >= nav
+          ? L(`Navigate: passi finiti (${used} di ${nav}). Conferma o torna indietro.`, `Navigate: no steps left (${used} of ${nav}). Confirm or go back.`, `Navigate: inga steg kvar (${used} av ${nav}). Bekräfta eller gå tillbaka.`)
+          : L(`Navigate: nessuna via libera da qui (${used} di ${nav}). Conferma o torna indietro.`, `Navigate: no way forward from here (${used} of ${nav}). Confirm or go back.`, `Navigate: ingen fri väg härifrån (${used} av ${nav}). Bekräfta eller gå tillbaka.`);
+    if (used > 0) {
+      const nm = path[used - 1], id = E.cardAt(nm[0], nm[1]);
+      h += '<br>' + (id !== null && id !== undefined
+        ? L(`La Nemesis si poserà su «${E.card(id).title}».`, `The Nemesis will land on “${E.card(id).title}”.`, `Nemesis hamnar på ”${E.card(id).title}”.`)
+        : L('La Nemesis si poserà su uno spazio vuoto.', 'The Nemesis will land on an empty space.', 'Nemesis hamnar på en tom plats.'));
+    }
+    return h;
+  }
   if (ui.sel && ui.sel.kind === 'NAV') return L('Navigate ' + nav + ': tocca la carta di destinazione (fino a ' + nav + ' passi, non in diagonale).', 'Navigate ' + nav + ': tap the destination card (up to ' + nav + ' steps, no diagonals).', 'Navigate ' + nav + ': tryck på målkortet (upp till ' + nav + ' steg, inte diagonalt).');
   if (ui.sel && ui.sel.kind === 'ATTACK') return L('Attack ' + atk + ': tocca la nave da affondare (scudo ' + E.shield() + ').', 'Attack ' + atk + ': tap the Warship to sink (shield ' + E.shield() + ').', 'Attack ' + atk + ': tryck på Krigsskeppet som ska sänkas (sköld ' + E.shield() + ').');
   return '<b>' + pname(p) + '</b>' + L(', azione ' + (4 - s.actions) + ' di 3: tocca il tasto di una camera del Nautilus (EXPLORE, ATTACK…).', ', action ' + (4 - s.actions) + ' of 3: tap a Nautilus chamber button (EXPLORE, ATTACK…).', ', handling ' + (4 - s.actions) + ' av 3: tryck på en kammarknapp på Nautilus (EXPLORE, ATTACK…).');
@@ -249,7 +269,17 @@ function renderPrompt(T) {
     const P = s.pending;
     if (P && P.kind === 'ROUTE') for (const r of P.options) b.push([r === 'N' ? L('Rotta nord', 'North route', 'Norra rutten') : L('Rotta sud', 'South route', 'Södra rutten'), () => E.choose(r)]);
     if (P && P.kind === 'QUADRANT') for (const q of P.options) b.push([Q_TXT()[q], () => E.choose(q)]);
-    if (!P && ui.sel) b.push([L('Annulla', 'Cancel', 'Avbryt'), null, '', true]);
+    if (!P && ui.sel && ui.sel.path) {
+      // [testo, azione di gioco, classe, annulla, azione locale]
+      const path = ui.sel.path.map(x => x.slice()), used = path.length - 1;
+      if (used > 0) {
+        const open = E.navStepTargets(path).length > 0;
+        b.push([open ? L('Ferma qui', 'Stop here', 'Stanna här') : L('Conferma', 'Confirm', 'Bekräfta'), () => E.act({ t: 'NAVPATH', path }), 'go']);
+        b.push([L('Indietro', 'Back', 'Tillbaka'), null, '', false, () => ui.sel.path.pop()]);
+        if (used > 1) b.push([L('Ricomincia', 'Start over', 'Börja om'), null, '', false, () => { ui.sel.path.length = 1; }]);
+      }
+      b.push([L('Annulla', 'Cancel', 'Avbryt'), null, '', true]);
+    } else if (!P && ui.sel) b.push([L('Annulla', 'Cancel', 'Avbryt'), null, '', true]);
     if (!P && !ui.sel && E.canDeclare()) b.push([L('Dichiara vittoria', 'Declare victory', 'Utropa seger'), () => E.act({ t: 'DECLARE' }), 'go']);
   }
   $('promptBtns').innerHTML = b.map((x, i) => `<button data-b="${i}" class="${x[2] || ''}">${x[0]}</button>`).join('');
@@ -259,6 +289,7 @@ function renderPrompt(T) {
 $('promptBtns').addEventListener('click', e => {
   const el = e.target.closest('[data-b]'); if (!el) return; const x = $('promptBtns')._b[+el.dataset.b];
   if (x[3]) { ui.sel = null; render(); return; }
+  if (x[4]) { if (!ui.busy && ui.sel) { x[4](); render(); } return; }
   if (!ui.busy) perform(x[1]);
 });
 $('miniLog').onclick = () => showLog();
@@ -277,7 +308,7 @@ function renderSea(T) {
   for (let r = 0; r < 3; r++) {
     const row = s.rows[r]; const ml = E.maelstromAt(r);
     for (let c = 0; c < 6; c++) {
-      const x = cx(g, c), y = cy(g, r); const k = r + ',' + c; const tg = T.cells[k];
+      const x = cx(g, c), y = cy(g, r); const k = r + ',' + c; const tg = T.cells[k] || T.steps[k];
       const isHl = hl.cell && hl.cell[0] === r && hl.cell[1] === c;
       const cls = `mc ${tg ? 'tgt' : ''} ${isHl ? 'hl' : ''}`;
       const st = `left:${x}px;top:${y}px;width:${g.cw}px;height:${g.ch}px`;
@@ -300,13 +331,32 @@ function renderSea(T) {
     if (s.routes[R][sp]) h += `<img class="ship ${tg ? 'tgt' : ''} ${isHl ? 'hl' : ''}" data-ship="${key}" src="img/warship.png" style="left:${x}px;top:${y}px;width:${g.cw * 0.5}px" alt="Warship">`;
     else h += `<span class="ship slot" style="left:${x}px;top:${y}px"></span>`;
   }
-  const n = s.naut;
+  // solitario: percorso in preparazione (Nautilus e Nemesis mostrati dove finirebbero)
+  const draft = ui.sel && ui.sel.kind === 'NAV' && ui.sel.path ? ui.sel.path : null;
+  const moved = draft && draft.length > 1;
+  const n = moved ? { r: draft[draft.length - 1][0], c: draft[draft.length - 1][1] } : s.naut;
+  const nem = moved ? { r: draft[draft.length - 2][0], c: draft[draft.length - 2][1] } : s.nemesis;
+  const mid = (r, c) => [cx(g, c) + g.cw / 2, cy(g, r) + g.ch / 2];
+  if (moved) {
+    const pts = draft.map(([r, c]) => mid(r, c).join(',')).join(' '); const [sx, sy] = mid(draft[0][0], draft[0][1]);
+    h += `<svg class="navtrail" width="${g.w}" height="${g.h}" viewBox="0 0 ${g.w} ${g.h}"><polyline points="${pts}"/><circle cx="${sx}" cy="${sy}" r="${g.cw * 0.12}"/></svg>`;
+    const nums = {}; draft.forEach(([r, c], i) => { if (i) (nums[r + ',' + c] = nums[r + ',' + c] || []).push(i); });
+    for (const k in nums) { const [r, c] = k.split(',').map(Number); h += `<span class="stepn" style="left:${cx(g, c) + 2}px;top:${cy(g, r) + 2}px">${nums[k].join('·')}</span>`; }
+  }
+  const AR = { N: 0, E: 90, S: 180, W: 270 }; const ad = Math.min(g.cw * 0.8, 48);
+  for (const k in T.steps) {
+    const [r, c] = k.split(',').map(Number); const [ax, ay] = mid(r, c);
+    h += `<button class="navarrow" data-step="${k}" style="left:${ax}px;top:${ay}px;width:${ad}px;height:${ad}px" aria-label="${L('Vai', 'Go', 'Gå')} ${T.steps[k]}"><svg viewBox="0 0 24 24" style="transform:rotate(${AR[T.steps[k]]}deg)"><path d="M12 3 20.5 12.5H15V21H9V12.5H3.5Z"/></svg></button>`;
+  }
   h += `<img class="tok" src="img/sub.png" style="left:${cx(g, n.c) - g.cw * 0.08}px;top:${cy(g, n.r) + g.ch * 0.36}px;width:${g.cw * 1.16}px;z-index:5" alt="Nautilus">`;
-  if (s.nemesis && s.nemesis.c >= 0) h += `<span class="tok" style="left:${cx(g, s.nemesis.c) + g.cw * 0.28}px;top:${cy(g, s.nemesis.r) + g.ch * 0.3}px;width:${g.cw * 0.44}px;height:${g.cw * 0.44}px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#b98ae0,#5a2483 60%,#2e0f47);border:2px solid #e2c4ff;box-shadow:0 0 8px rgba(170,110,230,.7);z-index:5"></span>`;
+  if (nem && nem.c >= 0) h += `<span class="tok" style="left:${cx(g, nem.c) + g.cw * 0.28}px;top:${cy(g, nem.r) + g.ch * 0.3}px;width:${g.cw * 0.44}px;height:${g.cw * 0.44}px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#b98ae0,#5a2483 60%,#2e0f47);border:2px solid #e2c4ff;box-shadow:0 0 8px rgba(170,110,230,.7);z-index:5"></span>`;
   sea.innerHTML = h; sea._T = T;
 }
 $('sea').addEventListener('click', e => {
   const T = $('sea')._T || {};
+  const stepTo = k => { if (ui.busy || !ui.sel || !ui.sel.path || !T.steps || !T.steps[k]) return; ui.sel.path.push(k.split(',').map(Number)); render(); };
+  const ar = e.target.closest('[data-step]'); if (ar) { stepTo(ar.dataset.step); return; }
+  const cl = e.target.closest('[data-cell]'); if (cl && T.steps && T.steps[cl.dataset.cell]) { stepTo(cl.dataset.cell); return; }
   const sh = e.target.closest('[data-ship]'); if (sh && T.ships[sh.dataset.ship]) { if (!ui.busy) perform(T.ships[sh.dataset.ship]); return; }
   const c = e.target.closest('[data-cell]'); if (!c) return;
   if (T.cells[c.dataset.cell]) { if (!ui.busy) perform(T.cells[c.dataset.cell]); return; }
@@ -341,6 +391,7 @@ function renderNaut(T) {
 $('naut').addEventListener('click', e => {
   const el = e.target.closest('[data-ch]'); if (!el || ui.busy) return;
   const T = $('naut')._T || { ch: {} }; const c = el.dataset.ch; const tg = T.ch[c];
+  if (!tg && ui.sel && human()) { toast(L('Prima completa o annulla la mossa in corso.', 'First finish or cancel the current move.', 'Slutför eller avbryt först det pågående draget.')); return; }
   if (!tg) { if (human() && !S().pending) toast(L('La camera ' + CH_IT[c] + ' è vuota.', 'The ' + CH_IT[c] + ' chamber is empty.', 'Kammaren ' + CH_IT[c] + ' är tom.')); return; }
   if (tg === 'menu') chamberMenu(c); else perform(tg);
 });
@@ -348,8 +399,9 @@ function chamberMenu(c) {
   const s = S(); const opts = []; const pw = E.power(c);
   const n = s.naut; const id = E.cardAt(n.r, n.c);
   if (c === 'NAVIGATE') {
-    const nt = E.navTargets();
-    opts.push([L(`Naviga: fino a ${pw} ${pw === 1 ? 'passo' : 'passi'}`, `Navigate: up to ${pw} ${pw === 1 ? 'step' : 'steps'}`, `Navigera: upp till ${pw} steg`), nt.length ? () => { ui.sel = { kind: 'NAV' }; closeSheet(); render(); $('seaWrap').scrollIntoView({ behavior: 'smooth', block: 'center' }); } : null, 'go']);
+    const solo = s.mode === 'solo';     // in solitario si sceglie il percorso passo per passo
+    const nt = solo ? E.navStepTargets([[n.r, n.c]]) : E.navTargets();
+    opts.push([L(`Naviga: fino a ${pw} ${pw === 1 ? 'passo' : 'passi'}`, `Navigate: up to ${pw} ${pw === 1 ? 'step' : 'steps'}`, `Navigera: upp till ${pw} steg`), nt.length ? () => { ui.sel = solo ? { kind: 'NAV', path: [[n.r, n.c]] } : { kind: 'NAV' }; closeSheet(); render(); $('seaWrap').scrollIntoView({ behavior: 'smooth', block: 'center' }); } : null, 'go']);
   }
   if (c === 'ATTACK') {
     const at = E.attackTargets();
@@ -488,7 +540,8 @@ function showRules() {
   <h4>Squilibrio</h4><p>Nel quadrante indicato il token va sull'anello esterno, in quello opposto torna verso il centro, altrimenti gira sull'anello. Oltre il bordo c'è il Meltdown: chi è di turno scarta tutte le memorie e il token torna al centro.</p>
   <h4>Navi e fiumi</h4><p>Le navi entrano dalla destra delle rotte (al massimo 4 per rotta). Le carte reclamate si ricompattano verso sinistra; quando un mazzo finisce emerge il Maelstrom.</p>
   <h4>Maelstrom</h4><p>Chi ci porta il Nautilus chiude la partita: con la mente a Ovest vincono i simboli ⌘, a Est i simboli Ⓐ. In parità, più memorie.</p>
-  <h4>4 giocatori</h4><p>Due squadre da due: una squadra vince se uno dei due raggiunge la propria condizione; nel Maelstrom si sommano le carte.</p></div>`;
+  <h4>4 giocatori</h4><p>Due squadre da due: una squadra vince se uno dei due raggiunge la propria condizione; nel Maelstrom si sommano le carte.</p>
+  <h4>Solitario: navigare con la Nemesis</h4><p>Scegli il percorso con le frecce, un passo alla volta. La Nemesis ti segue come una coda: a ogni passo va sulla carta che hai appena lasciato e alla fine si posa sulla penultima. È bloccata solo la carta dove si trova in quel momento: non puoi tornare indietro direttamente, ma con un giro largo puoi passare sulla carta dove stava all'inizio.</p></div>`;
   const en = `<h3>Mobilis in Mobili: quick rules</h3><div class="rules">
   <p>Nemo is lost in the Maelstrom. Each player is a voice of his mind, steering the same Nautilus to take control.</p>
   <h4>Your turn: 3 actions</h4><ul>
@@ -501,7 +554,8 @@ function showRules() {
   <h4>Imbalance</h4><p>In the indicated quadrant the token moves to the next ring outwards, in the opposite one it moves back towards the centre, otherwise it slides around the ring. Beyond the edge lies Meltdown: the active player discards all their Memories and the token returns to the centre.</p>
   <h4>Warships and Rivers</h4><p>Warships enter from the right of each route (at most 4 per route). Reclaimed cards close the gap towards the left; when a deck runs out, the Maelstrom emerges.</p>
   <h4>Maelstrom</h4><p>Whoever steers the Nautilus into it ends the game: with the mind in the West, ⌘ symbols win; in the East, Ⓐ symbols win. Ties go to most Memories.</p>
-  <h4>4 players</h4><p>Two teams of two: a team wins if either player meets their own condition; in the Maelstrom, teammates add up their cards.</p></div>`;
+  <h4>4 players</h4><p>Two teams of two: a team wins if either player meets their own condition; in the Maelstrom, teammates add up their cards.</p>
+  <h4>Solo: navigating with the Nemesis</h4><p>Choose the route with the arrows, one step at a time. The Nemesis follows you like a tail: at each step it moves onto the card you just left, and at the end it lands on the second-to-last one. Only the card it occupies at that moment is blocked: you cannot turn straight back, but with a wide loop you can pass over the card where it started.</p></div>`;
   const sv = `<h3>Mobilis in Mobili: snabbregler</h3><div class="rules">
   <p>Nemo har gått vilse i Maelstrom. Varje spelare är en röst i hans sinne och styr samma Nautilus för att ta kontrollen.</p>
   <h4>Din tur: 3 handlingar</h4><ul>
@@ -514,7 +568,8 @@ function showRules() {
   <h4>Obalans</h4><p>I den angivna kvadranten flyttar markören till nästa ring utåt, i den motsatta tillbaka mot mitten, annars glider den runt ringen. Bortom kanten väntar Meltdown: den aktiva spelaren kastar alla sina minnen och markören återvänder till mitten.</p>
   <h4>Krigsskepp och Floder</h4><p>Krigsskepp kommer in från höger på varje rutt (högst 4 per rutt). Återtagna kort sluter luckan åt vänster; när en lek tar slut dyker Maelstrom upp.</p>
   <h4>Maelstrom</h4><p>Den som styr in Nautilus avslutar spelet: med sinnet i väster vinner ⌘-symbolerna, i öster Ⓐ-symbolerna. Vid lika vinner flest minnen.</p>
-  <h4>4 spelare</h4><p>Två lag om två: ett lag vinner om någon av spelarna uppfyller sitt eget villkor; i Maelstrom räknas lagkamraternas kort ihop.</p></div>`;
+  <h4>4 spelare</h4><p>Två lag om två: ett lag vinner om någon av spelarna uppfyller sitt eget villkor; i Maelstrom räknas lagkamraternas kort ihop.</p>
+  <h4>Solo: att navigera med Nemesis</h4><p>Välj rutten med pilarna, ett steg i taget. Nemesis följer dig som en svans: vid varje steg flyttar den till kortet du just lämnat, och till sist hamnar den på det näst sista. Bara kortet där den står just då är blockerat: du kan inte vända direkt tillbaka, men med en stor sväng kan du passera kortet där den stod från början.</p></div>`;
   openSheet((lang === 'en' ? en : lang === 'sv' ? sv : it) + closeBtn());
   sheetDo({ x: closeSheet });
 }

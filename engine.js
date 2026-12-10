@@ -169,6 +169,35 @@ function navTargets() {
   for (const o of out) { o.prev = prev[o.r + ',' + o.c].split(',').map(Number); }
   return out;
 }
+// Solitario: il giocatore sceglie il percorso un passo alla volta.
+// La Nemesis segue il Nautilus come una coda: a ogni passo va sulla casella appena lasciata.
+// È bloccata solo la casella dove si trova la Nemesis in quel momento, quindi con un giro largo
+// si può passare (e fermarsi) sulla carta dove la Nemesis stava all'inizio.
+// path: [[r,c], ...] a partire dalla posizione attuale del Nautilus.
+function navStepTargets(path) {
+  const P = power('NAVIGATE');
+  if (P <= 0 || !Array.isArray(path) || !path.length) return [];
+  const steps = path.length - 1; if (steps >= P) return [];
+  const [r, c] = path[steps];
+  if (steps > 0 && isMaelstrom(r, c)) return [];               // il Maelstrom inghiotte: il movimento finisce
+  const nem = steps > 0 ? path[steps - 1] : (S.nemesis ? [S.nemesis.r, S.nemesis.c] : null);
+  const out = [];
+  for (const [dr, dc, dir] of [[-1, 0, 'N'], [0, 1, 'E'], [1, 0, 'S'], [0, -1, 'W']]) {
+    const rr = r + dr, cc = c + dc;
+    if (!validPos(rr, cc)) continue;
+    if (nem && nem[0] === rr && nem[1] === cc) continue;
+    out.push({ r: rr, c: cc, dir });
+  }
+  return out;
+}
+function navPathValid(path) {
+  if (!Array.isArray(path) || path.length < 2) return false;
+  if (path[0][0] !== S.naut.r || path[0][1] !== S.naut.c) return false;
+  for (let i = 1; i < path.length; i++) {
+    if (!navStepTargets(path.slice(0, i)).some(o => o.r === path[i][0] && o.c === path[i][1])) return false;
+  }
+  return true;
+}
 function reclaimCheck() {
   const { r, c } = S.naut; const id = cardAt(r, c);
   if (id === null || id === undefined) return { ok: false, why: B('Il Nautilus non è su una carta.', 'The Nautilus is not on a card.', 'Nautilus står inte på ett kort.') };
@@ -191,7 +220,7 @@ function canDeclare() { return S.mode !== 'solo' && !S.pending && S.players.some
 
 // ------------------------------------------------ esecuzione
 function act(a) {
-  // a: {t:'REST',ch} | {t:'NAV',r,c} | {t:'RECLAIM'} | {t:'ATTACK',route,s} | {t:'DECLARE'}
+  // a: {t:'REST',ch} | {t:'NAV',r,c} | {t:'NAVPATH',path} (solo) | {t:'RECLAIM'} | {t:'ATTACK',route,s} | {t:'DECLARE'}
   if (S.phase !== 'PLAY' || S.pending) return false;
   const p = player();
   if (a.t === 'REST') {
@@ -206,6 +235,17 @@ function act(a) {
     log(B(who(p) + ' naviga di ' + t.d + (t.d === 1 ? ' passo.' : ' passi.'), who(p) + ' navigates ' + t.d + (t.d === 1 ? ' step.' : ' steps.'), who(p) + ' navigerar ' + t.d + ' steg.'), p.idx);
     fx({ t: 'nav', from, to: S.naut });
     if (isMaelstrom(a.r, a.c)) { maelstromEnd(); return true; }
+  } else if (a.t === 'NAVPATH') {
+    // solitario: percorso scelto passo per passo, la Nemesis si posa sulla penultima casella
+    if (S.mode !== 'solo' || !navPathValid(a.path)) return false;
+    const from = { ...S.naut }; const n = a.path.length - 1;
+    const end = a.path[n], prev = a.path[n - 1];
+    redistribute('NAVIGATE');
+    S.naut = { r: end[0], c: end[1] };
+    S.nemesis = { r: prev[0], c: prev[1] };
+    log(B(who(p) + ' naviga di ' + n + (n === 1 ? ' passo.' : ' passi.'), who(p) + ' navigates ' + n + (n === 1 ? ' step.' : ' steps.'), who(p) + ' navigerar ' + n + ' steg.'), p.idx);
+    fx({ t: 'nav', from, to: S.naut, path: a.path.map(x => x.slice()) });
+    if (isMaelstrom(end[0], end[1])) { maelstromEnd(); return true; }
   } else if (a.t === 'RECLAIM') {
     const k = reclaimCheck(); if (!k.ok) return false;
     const cd = card(k.id); const { r, c } = S.naut;
@@ -364,7 +404,7 @@ function maelstromEnd() {
 
 const E = { CARDS, CH, CH_IT, QUADS, HALF, CHARS, COND_IT, MAX_RING, getState, setState, clone, shuffle, newGame,
   power, shipsAfloat, totalBulbs, totalSailors, uprising, shield, rowLen, maelstromAt, cardAt, isMaelstrom, validPos,
-  shipsNear, requirement, player, condMet, inHalf, canWin, navTargets, reclaimCheck, attackTargets, restTargets, canDeclare,
+  shipsNear, requirement, player, condMet, inHalf, canWin, navTargets, navStepTargets, navPathValid, reclaimCheck, attackTargets, restTargets, canDeclare,
   act, choose, run, endTurn, fateType, fateCount, who, card };
 root.MimEngine = E;
 if (typeof module !== 'undefined') module.exports = E;

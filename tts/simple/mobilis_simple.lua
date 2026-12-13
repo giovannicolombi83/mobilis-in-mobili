@@ -416,7 +416,7 @@ function placePieces(players)
   local mind = getObjectFromGUID(MIND_GUID)
   if mind then local c = boardPoint(EQ_GUID, EQ_CENTER[1], EQ_CENTER[2]); put(mind, { c.x, c.y + 0.4, c.z }) end
   local naut = getObjectFromGUID(NAUTILUS_GUID)
-  if naut then put(naut, { grid[6].x, 3, grid[6].z - 1.5 }, 4.5) end
+  if naut then put(naut, { grid[6].x, 3, grid[6].z }, 4.5) end
   local nem = getObjectFromGUID(NEMESIS_GUID)
   if nem then
     if solo then put(nem, { grid[6].x - 5.9, 2, grid[6].z })

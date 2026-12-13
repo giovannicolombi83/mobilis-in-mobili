@@ -7476,7 +7476,7 @@
   },
   {
    "GUID": "491ac0",
-   "Name": "Custom_Token",
+   "Name": "Custom_Tile",
    "Transform": {
     "posX": -26.2945,
     "posY": 1.74,
@@ -7484,11 +7484,11 @@
     "rotX": 0.0,
     "rotY": 180.0,
     "rotZ": 0.0,
-    "scaleX": 0.5500004,
+    "scaleX": 0.65,
     "scaleY": 1.0,
-    "scaleZ": 0.5500004
+    "scaleZ": 0.65
    },
-   "Nickname": "",
+   "Nickname": "Mind token",
    "Description": "",
    "GMNotes": "",
    "AltLookAngle": {
@@ -7516,15 +7516,15 @@
    "HideWhenFaceDown": false,
    "Hands": false,
    "CustomImage": {
-    "ImageURL": "https://steamusercontent-a.akamaihd.net/ugc/11231562448912303620/693BA4BAC8FD3840A2258C647D123C62D4E3CE00/",
-    "ImageSecondaryURL": "",
+    "ImageURL": "https://raw.githubusercontent.com/giovannicolombi83/mobilis-in-mobili/tts/tts/img/mind_N.jpg",
+    "ImageSecondaryURL": "https://raw.githubusercontent.com/giovannicolombi83/mobilis-in-mobili/tts/tts/img/mind_N.jpg",
     "ImageScalar": 1.0,
     "WidthScale": 0.0,
-    "CustomToken": {
-     "Thickness": 0.2,
-     "MergeDistancePixels": 15.0,
-     "StandUp": false,
-     "Stackable": false
+    "CustomTile": {
+     "Type": 2,
+     "Thickness": 0.15,
+     "Stackable": false,
+     "Stretch": true
     }
    },
    "LuaScript": "",

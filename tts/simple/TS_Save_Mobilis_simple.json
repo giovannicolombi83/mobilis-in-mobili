@@ -1368,9 +1368,9 @@
     "rotX": 0.0,
     "rotY": 180.0,
     "rotZ": 0.0,
-    "scaleX": 1.0999999,
-    "scaleY": 1.0999999,
-    "scaleZ": 1.0999999
+    "scaleX": 2.2,
+    "scaleY": 2.2,
+    "scaleZ": 2.2
    },
    "Nickname": "Nemesis token",
    "Description": "",
@@ -1381,9 +1381,9 @@
     "z": 0.0
    },
    "ColorDiffuse": {
-    "r": 0.0,
-    "g": 0.0,
-    "b": 0.0
+    "r": 0.78,
+    "g": 0.62,
+    "b": 0.92
    },
    "LayoutGroupSortIndex": 0,
    "Value": 0,

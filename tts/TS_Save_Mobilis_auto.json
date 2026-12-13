@@ -1401,7 +1401,7 @@
    "GridProjection": false,
    "Hands": false,
    "CustomImage": {
-    "ImageURL": "https://raw.githubusercontent.com/giovannicolombi83/mobilis-in-mobili/tts/tts/img/sea_mat.jpg",
+    "ImageURL": "https://raw.githubusercontent.com/giovannicolombi83/mobilis-in-mobili/tts/tts/img/sea_mat_light.jpg",
     "ImageSecondaryURL": "",
     "ImageScalar": 1.0,
     "WidthScale": 0.0,

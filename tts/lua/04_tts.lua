@@ -76,13 +76,13 @@ local function chamberCenter(c) local p = CHAMBER_POS[c]; return boardPoint("nau
 local function chamberR() return CHAMBER_R * GEO.naut.w end
 local function mindPoint(ring, q)
   if ring == 0 or not q then return boardPoint("eq", EQ_C[1], EQ_C[2]) end
-  local a = math.rad(QANG[q]); local r = EQ_R[ring]
+  local a = math.rad(QANG[q]); local r = EQ_R[ring + 1]
   -- r è una frazione della larghezza; in verticale la stessa distanza in unità del tavolo
   local c = boardPoint("eq", EQ_C[1], EQ_C[2]); local w = GEO.eq.w
   return { x = c.x + r * w * math.cos(a), z = c.z - r * w * math.sin(a), y = c.y }
 end
 local function seaTop() return GEO.sea and GEO.sea.top or SURF + 0.05 end
-local function gridPos(r, c) return { x = colX(c), z = rowZ(r), y = seaTop() + 0.03 } end
+local function gridPos(r, c) return { x = colX(c), z = rowZ(r), y = seaTop() + 0.3 } end
 
 -- ---------------------------------------------------------------- disposizione dello stato
 -- restituisce: posti[chiave] = { pos=, rot= } per carte e pezzi singoli; zone dei pool
@@ -111,7 +111,7 @@ local function zonePos(pool, zone, k)        -- k = 0-based nello slot
     return { x = p.x - 1.3 + (k % 3) * 1.3, z = p.z + 0.4 - math.floor(k / 3) % 2 * 1.3, y = p.y + 0.15 + math.floor(k / 6) * 0.15 }
   else -- rotte: N0..S3
     local R, s = string.sub(zone, 1, 1), tonumber(string.sub(zone, 2))
-    return { x = shipX(s), z = ROUTEZ[R], y = seaTop() + 0.15 }
+    return { x = shipX(s), z = ROUTEZ[R], y = seaTop() + 0.4 }
   end
 end
 

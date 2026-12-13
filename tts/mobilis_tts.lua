@@ -805,13 +805,13 @@ local function chamberCenter(c) local p = CHAMBER_POS[c]; return boardPoint("nau
 local function chamberR() return CHAMBER_R * GEO.naut.w end
 local function mindPoint(ring, q)
   if ring == 0 or not q then return boardPoint("eq", EQ_C[1], EQ_C[2]) end
-  local a = math.rad(QANG[q]); local r = EQ_R[ring]
+  local a = math.rad(QANG[q]); local r = EQ_R[ring + 1]
   -- r è una frazione della larghezza; in verticale la stessa distanza in unità del tavolo
   local c = boardPoint("eq", EQ_C[1], EQ_C[2]); local w = GEO.eq.w
   return { x = c.x + r * w * math.cos(a), z = c.z - r * w * math.sin(a), y = c.y }
 end
 local function seaTop() return GEO.sea and GEO.sea.top or SURF + 0.05 end
-local function gridPos(r, c) return { x = colX(c), z = rowZ(r), y = seaTop() + 0.03 } end
+local function gridPos(r, c) return { x = colX(c), z = rowZ(r), y = seaTop() + 0.3 } end
 
 -- ---------------------------------------------------------------- disposizione dello stato
 -- restituisce: posti[chiave] = { pos=, rot= } per carte e pezzi singoli; zone dei pool
@@ -840,7 +840,7 @@ local function zonePos(pool, zone, k)        -- k = 0-based nello slot
     return { x = p.x - 1.3 + (k % 3) * 1.3, z = p.z + 0.4 - math.floor(k / 3) % 2 * 1.3, y = p.y + 0.15 + math.floor(k / 6) * 0.15 }
   else -- rotte: N0..S3
     local R, s = string.sub(zone, 1, 1), tonumber(string.sub(zone, 2))
-    return { x = shipX(s), z = ROUTEZ[R], y = seaTop() + 0.15 }
+    return { x = shipX(s), z = ROUTEZ[R], y = seaTop() + 0.4 }
   end
 end
 
@@ -1093,7 +1093,7 @@ function mimDebug() return { GEO = GEO, ZONE = ZONE, chamberCenter = chamberCent
 local E = MIM
 local CH = E.CH
 local BTN_N = 0
-local function xmlEsc(s) s = tostring(s); s = s:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"):gsub('"', "&quot;"); return s end
+local function xmlEsc(s) s = tostring(s); s = s:gsub("&", "e"):gsub("<", "＜"):gsub(">", "＞"):gsub('"', "''"); return s end
 local function T(b) if type(b) ~= "table" then return tostring(b) end return b[UIS.lang] or b.en or b.it end
 local function L(it, en, sv) return T({ it = it, en = en, sv = sv or en }) end
 
@@ -1114,7 +1114,7 @@ local function addButton(host, world, label, fn, o)
     click_function = fn and bind(fn) or "mimNoop", function_owner = Global,
     label = label, tooltip = o.tip or "", position = lp, rotation = { 0, 0, 0 },
     scale = { 1 / s.x, 1 / s.y, 1 / s.z },
-    width = o.w or 1600, height = o.h or 420, font_size = o.fs or 220,
+    width = (o.w or 1600) * 1.5, height = (o.h or 420) * 1.5, font_size = (o.fs or 220) * 1.5,
     color = o.color or { 0.11, 0.16, 0.23, 0.95 }, hover_color = o.hover or { 0.25, 0.36, 0.5, 1 },
     press_color = { 0.45, 0.10, 0.10, 1 }, font_color = o.fc or { 0.93, 0.85, 0.55 },
   })
@@ -1213,27 +1213,27 @@ local function refreshButtons()
     end
   elseif P and P.kind == "NEM_SINK" then
     for _, o in ipairs(P.options) do
-      addButton(sb, { x = -0.24 + 5.92 * o[2], z = (o[1] == "N") and 8.35 or 0.8, y = GEO.sea.top + 0.4 }, L("AFFONDA", "SINK", "SÄNK"), function() doChoose(o) end, { color = GOLD, fc = { 0.1, 0.07, 0.02 }, w = 1100 })
+      addButton(sb, { x = -0.24 + 5.92 * o[2], z = (o[1] == "N") and 8.35 or 0.8, y = GEO.sea.top + 1.1 }, L("AFFONDA", "SINK", "SÄNK"), function() doChoose(o) end, { color = GOLD, fc = { 0.1, 0.07, 0.02 }, w = 1100 })
     end
   elseif not P and UIS.sel == "NAV" then
     for _, t in ipairs(E.navTargets()) do
-      addButton(sb, { x = -3.2 + 5.92 * t.c, z = ({ 12.1, 4.6, -3.0 })[t.r + 1] + 0.6, y = GEO.sea.top + 0.5 }, "GO " .. t.d, function() doAct({ t = "NAV", r = t.r, c = t.c }) end, { color = GREEN, fc = { 1, 1, 1 }, w = 1000, h = 520, fs = 280 })
+      addButton(sb, { x = -3.2 + 5.92 * t.c, z = ({ 12.1, 4.6, -3.0 })[t.r + 1] + 0.6, y = GEO.sea.top + 0.9 }, "GO " .. t.d, function() doAct({ t = "NAV", r = t.r, c = t.c }) end, { color = GREEN, fc = { 1, 1, 1 }, w = 1000, h = 520, fs = 280 })
     end
   elseif not P and type(UIS.sel) == "table" and UIS.sel.kind == "PATH" then
     local ARW = { N = "▲", E = "▶", S = "▼", W = "◀" }
     for _, t in ipairs(E.navStepTargets(UIS.sel.path)) do
-      addButton(sb, { x = -3.2 + 5.92 * t.c, z = ({ 12.1, 4.6, -3.0 })[t.r + 1] + 0.6, y = GEO.sea.top + 0.5 }, ARW[t.dir] or t.dir, function()
+      addButton(sb, { x = -3.2 + 5.92 * t.c, z = ({ 12.1, 4.6, -3.0 })[t.r + 1] + 0.6, y = GEO.sea.top + 0.9 }, ARW[t.dir] or t.dir, function()
         table.insert(UIS.sel.path, { t.r, t.c }); refresh()
       end, { color = GREEN, fc = { 1, 1, 1 }, w = 700, h = 560, fs = 360 })
     end
     -- numeri dei passi già scelti
     for i = 2, #UIS.sel.path do
       local p = UIS.sel.path[i]
-      addButton(sb, { x = -3.2 + 5.92 * p[2] - 1.2, z = ({ 12.1, 4.6, -3.0 })[p[1] + 1] - 1.6, y = GEO.sea.top + 0.5 }, tostring(i - 1), nil, { color = { 0.5, 0.3, 0.7, 0.95 }, fc = { 1, 1, 1 }, w = 380, h = 380, fs = 260 })
+      addButton(sb, { x = -3.2 + 5.92 * p[2] - 1.2, z = ({ 12.1, 4.6, -3.0 })[p[1] + 1] - 1.6, y = GEO.sea.top + 0.9 }, tostring(i - 1), nil, { color = { 0.5, 0.3, 0.7, 0.95 }, fc = { 1, 1, 1 }, w = 380, h = 380, fs = 260 })
     end
   elseif not P and UIS.sel == "ATTACK" then
     for _, o in ipairs(E.attackTargets()) do
-      addButton(sb, { x = -0.24 + 5.92 * o[2], z = (o[1] == "N") and 8.35 or 0.8, y = GEO.sea.top + 0.4 }, L("ATTACCA", "ATTACK", "ATTACKERA"), function() UIS.sel = nil; doAct({ t = "ATTACK", route = o[1], s = o[2] }) end, { color = { 0.6, 0.12, 0.1, 0.97 }, fc = { 1, 1, 1 }, w = 1200 })
+      addButton(sb, { x = -0.24 + 5.92 * o[2], z = (o[1] == "N") and 8.35 or 0.8, y = GEO.sea.top + 1.1 }, L("ATTACCA", "ATTACK", "ATTACKERA"), function() UIS.sel = nil; doAct({ t = "ATTACK", route = o[1], s = o[2] }) end, { color = { 0.6, 0.12, 0.1, 0.97 }, fc = { 1, 1, 1 }, w = 1200 })
     end
   end
 end
@@ -1241,12 +1241,12 @@ end
 -- ---------------------------------------------------------------- pannello (XML)
 local function btn(id, text, onClick, o)
   o = o or {}
-  return string.format('<Button id="%s" onClick="%s" interactable="%s" fontSize="%d" minHeight="%d" color="%s" textColor="%s" tooltip="%s" tooltipPosition="Left">%s</Button>',
-    id, onClick, o.off and "false" or "true", o.fs or 15, o.h or 30, o.color or "#1c2a3a", o.tc or "#efd98c", xmlEsc(o.tip or ""), xmlEsc(text))
+  return string.format('<Button id="%s" onClick="%s" interactable="%s" fontSize="%d" preferredHeight="%d" flexibleHeight="0" color="%s" textColor="%s" tooltip="%s" tooltipPosition="Left">%s</Button>',
+    id, onClick, o.off and "false" or "true", o.fs or 15, o.h or 30, o.off and "#26282b" or (o.color or "#1c2a3a"), o.off and "#77736a" or (o.tc or "#efd98c"), xmlEsc(o.tip or ""), xmlEsc(text))
 end
 local function txt(s, o)
   o = o or {}
-  return string.format('<Text fontSize="%d" color="%s" alignment="%s" fontStyle="%s">%s</Text>', o.fs or 14, o.color or "#e8e2cc", o.align or "MiddleLeft", o.style or "Normal", xmlEsc(s))
+  return string.format('<Text fontSize="%d" color="%s" alignment="%s" fontStyle="%s" flexibleHeight="0">%s</Text>', o.fs or 14, o.color or "#e8e2cc", o.align or "MiddleLeft", o.style or "Normal", xmlEsc(s))
 end
 local CHAR_NAME = { ARONNAX = "Dr. Aronnax", NED = "Ned Land", CONSEIL = "Conseil", EGO = "Nemo's Ego" }
 
@@ -1254,7 +1254,7 @@ local function setupXml()
   local s = UIS.setup
   local h = {}
   h[#h + 1] = txt(L("NUOVA PARTITA", "NEW GAME", "NYTT SPEL"), { fs = 16, style = "Bold", color = "#efd98c" })
-  h[#h + 1] = '<HorizontalLayout spacing="4" minHeight="32">' ..
+  h[#h + 1] = '<HorizontalLayout spacing="4" preferredHeight="32" flexibleHeight="0">' ..
     btn("m1", L("2-3 giocatori", "2-3 players", "2-3 spelare"), "mimMode(multi)", { color = s.mode == "multi" and "#7a5a1a" or nil }) ..
     btn("m2", L("4 a squadre", "4 in teams", "4 i lag"), "mimMode(team)", { color = s.mode == "team" and "#7a5a1a" or nil }) ..
     btn("m3", L("Solitario", "Solo", "Solo"), "mimMode(solo)", { color = s.mode == "solo" and "#7a5a1a" or nil }) .. '</HorizontalLayout>'
@@ -1269,12 +1269,12 @@ local function setupXml()
       local lab = (v == "human") and L("Umano", "Human", "Människa") or ((v == "ai") and "AI" or L("— fuori —", "— out —", "— ute —"))
       local team = ""
       if s.mode == "team" then team = (c == "ARONNAX" or c == "CONSEIL") and "  [A]" or "  [B]" end
-      h[#h + 1] = '<HorizontalLayout spacing="4" minHeight="30">' .. txt(CHAR_NAME[c] .. team, { fs = 14 }) ..
+      h[#h + 1] = '<HorizontalLayout spacing="4" preferredHeight="30" flexibleHeight="0">' .. txt(CHAR_NAME[c] .. team, { fs = 14 }) ..
         btn("s" .. c, lab, "mimSeat(" .. c .. ")", { color = (v == "human") and "#245a33" or ((v == "ai") and "#2a3a5a" or "#333333") }) .. '</HorizontalLayout>'
     end
     if s.mode == "team" then h[#h + 1] = txt(L("Squadra A: Aronnax + Conseil · Squadra B: Ned + Ego", "Team A: Aronnax + Conseil · Team B: Ned + Ego", "Lag A: Aronnax + Conseil · Lag B: Ned + Ego"), { fs = 12, color = "#b8b09a" }) end
   end
-  h[#h + 1] = '<HorizontalLayout spacing="4" minHeight="30">' ..
+  h[#h + 1] = '<HorizontalLayout spacing="4" preferredHeight="30" flexibleHeight="0">' ..
     btn("ai", UIS.strongAI and L("AI forte (più lenta)", "Strong AI (slower)", "Stark AI (långsammare)") or L("AI normale", "Normal AI", "Normal AI"), "mimToggleAI", { color = "#2a3a5a" }) .. '</HorizontalLayout>'
   h[#h + 1] = btn("start", L("INIZIA", "START", "STARTA"), "mimStart", { color = "#7a5a1a", h = 38, fs = 18 })
   return table.concat(h, "\n")
@@ -1343,14 +1343,14 @@ local function gameXml()
     }
     h[#h + 1] = txt(q[P.kind] or P.kind, { fs = 14, color = "#ffd27a" })
     if P.kind == "ROUTE" then
-      h[#h + 1] = '<HorizontalLayout spacing="4" minHeight="32">' .. btn("rN", L("Rotta nord", "North route", "Norra rutten"), "mimRoute(N)", { color = "#7a5a1a" }) .. btn("rS", L("Rotta sud", "South route", "Södra rutten"), "mimRoute(S)", { color = "#7a5a1a" }) .. '</HorizontalLayout>'
+      h[#h + 1] = '<HorizontalLayout spacing="4" preferredHeight="32" flexibleHeight="0">' .. btn("rN", L("Rotta nord", "North route", "Norra rutten"), "mimRoute(N)", { color = "#7a5a1a" }) .. btn("rS", L("Rotta sud", "South route", "Södra rutten"), "mimRoute(S)", { color = "#7a5a1a" }) .. '</HorizontalLayout>'
     end
   elseif UIS.sel then
     local m = (UIS.sel == "NAV") and L("Scegli la destinazione: pulsanti GO sulle carte.", "Choose the destination: GO buttons on the cards.", "Välj mål: GO-knappar på korten.")
       or ((UIS.sel == "ATTACK") and L("Scegli la nave da attaccare.", "Choose the Warship to attack.", "Välj krigsskepp att attackera.")
       or L("Percorso passo per passo con le frecce, poi «Fermati qui». Passi: ", "Pick the route step by step with the arrows, then “Stop here”. Steps: ", "Välj rutten steg för steg med pilarna, sedan ”Stanna här”. Steg: ") .. (#UIS.sel.path - 1) .. "/" .. E.power("NAVIGATE"))
     h[#h + 1] = txt(m, { fs = 14, color = "#ffd27a" })
-    local row = '<HorizontalLayout spacing="4" minHeight="32">'
+    local row = '<HorizontalLayout spacing="4" preferredHeight="32" flexibleHeight="0">'
     if type(UIS.sel) == "table" then row = row .. btn("stop", L("Fermati qui", "Stop here", "Stanna här"), "mimStop", { color = "#245a33", off = #UIS.sel.path < 2 }) .. btn("back", L("Indietro", "Back", "Tillbaka"), "mimStepBack", { off = #UIS.sel.path < 2 }) end
     h[#h + 1] = row .. btn("cancel", L("Annulla", "Cancel", "Avbryt"), "mimCancel", { color = "#5a2a2a" }) .. '</HorizontalLayout>'
   else
@@ -1370,7 +1370,7 @@ local function gameXml()
     for i = math.max(1, #S.log - 5), #S.log do lines[#lines + 1] = "· " .. T(S.log[i].m) end
     h[#h + 1] = txt(table.concat(lines, "\n"), { fs = 11, color = "#a9b4c2", align = "UpperLeft" })
   end
-  h[#h + 1] = '<HorizontalLayout spacing="4" minHeight="26">' .. btn("ng", L("Nuova partita", "New game", "Nytt spel"), "mimNewSetup", { fs = 12, h = 26 }) .. btn("lg", L("Registro", "Log", "Logg"), "mimToggleLog", { fs = 12, h = 26 }) .. '</HorizontalLayout>'
+  h[#h + 1] = '<HorizontalLayout spacing="4" preferredHeight="28" flexibleHeight="0">' .. btn("ng", L("Nuova partita", "New game", "Nytt spel"), "mimNewSetup", { fs = 12, h = 26 }) .. btn("lg", L("Registro", "Log", "Logg"), "mimToggleLog", { fs = 12, h = 26 }) .. '</HorizontalLayout>'
   return table.concat(h, "\n")
 end
 
@@ -1380,7 +1380,7 @@ function refresh()
   if UIS.collapsed then body = ""
   elseif not S or UIS.inSetup then body = setupXml()
   else body = gameXml() end
-  local head = '<HorizontalLayout spacing="3" minHeight="28">' ..
+  local head = '<HorizontalLayout spacing="3" preferredHeight="30" flexibleHeight="0">' ..
     txt("MOBILIS IN MOBILI", { fs = 15, style = "Bold", color = "#efd98c" }) ..
     btn("lit", "IT", "mimLang(it)", { fs = 12, h = 26, color = UIS.lang == "it" and "#7a5a1a" or nil }) ..
     btn("len", "EN", "mimLang(en)", { fs = 12, h = 26, color = UIS.lang == "en" and "#7a5a1a" or nil }) ..
@@ -1388,11 +1388,12 @@ function refresh()
     btn("col", UIS.collapsed and "+" or "–", "mimCollapse", { fs = 14, h = 26 }) .. '</HorizontalLayout>'
   local xml = string.format([[
 <Panel id="mimPanel" rectAlignment="MiddleRight" offsetXY="-10 20" width="400" height="%d" color="rgba(0.04,0.06,0.08,0.92)" outline="#c9a45c" outlineSize="1 1" allowDragging="true" returnToOriginalPositionWhenReleased="false">
-  <VerticalLayout padding="8 8 8 8" spacing="5" childForceExpandHeight="false">
+  <VerticalLayout padding="8 8 8 8" spacing="5" childForceExpandHeight="false" childForceExpandWidth="true">
 %s
 %s
+    <Panel flexibleHeight="1"></Panel>
   </VerticalLayout>
-</Panel>]], UIS.collapsed and 46 or 640, head, body)
+</Panel>]], UIS.collapsed and 46 or 540, head, body)
   UI.setXml(xml)
   refreshButtons()
   scheduleAI()

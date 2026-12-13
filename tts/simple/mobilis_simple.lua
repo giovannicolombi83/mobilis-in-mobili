@@ -101,6 +101,10 @@ function onLoad(saved)
   end
   UI.setXml(SETUP_XML)
   fitBoards(makeButtons)
+  Wait.time(function()
+    floatNautilus()
+    for _, o in ipairs(getObjects()) do if o.type == "Card" or o.type == "Deck" then o.sticky = false end end
+  end, 1)
 end
 
 function onSave()
@@ -356,6 +360,7 @@ function dealSetup(players)
           local d = made and made[1]
           if d then d.setRotation(FACE_DOWN); d.setPositionSmooth({ p.x, 2, p.z }, false, false) end
         end
+        for _, o in ipairs(getObjects()) do if o.type == "Card" or o.type == "Deck" then o.sticky = false end end
         broadcastToAll("Ready: 15 face-up cards and three stacks of " .. per .. " on the Maelstroms.", { 0.6, 0.8, 1 })
         setupBusy = false
       end, 1.0)
@@ -416,12 +421,36 @@ function placePieces(players)
   local mind = getObjectFromGUID(MIND_GUID)
   if mind then local c = boardPoint(EQ_GUID, EQ_CENTER[1], EQ_CENTER[2]); put(mind, { c.x, c.y + 0.4, c.z }) end
   local naut = getObjectFromGUID(NAUTILUS_GUID)
-  if naut then put(naut, { grid[6].x, 3, grid[6].z }, 4.5) end
+  if naut then
+    Wait.time(function() naut.setPosition({ grid[6].x, NAUT_HOVER, grid[6].z }); floatNautilus(naut) end, 4.5)
+  end
   local nem = getObjectFromGUID(NEMESIS_GUID)
   if nem then
     if solo then put(nem, { grid[6].x - 5.9, 2, grid[6].z })
     else put(nem, { 37.5, 2, -14.5 }) end
   end
+end
+
+-- ------------------------------------------------------------------ Nautilus on its own level
+-- The Nautilus floats just above the cards (no gravity, strong drag): cards can slide and be
+-- taken from under it, it never gets pushed away, and players pick it up and move it as usual.
+NAUT_HOVER = SURF + 0.7
+function floatNautilus(obj)
+  obj = obj or getObjectFromGUID(NAUTILUS_GUID)
+  if not obj then return end
+  obj.setLock(false)
+  obj.use_gravity = false
+  obj.drag = 50
+  obj.angular_drag = 50
+  obj.setVelocity({ 0, 0, 0 })
+  obj.setAngularVelocity({ 0, 0, 0 })
+  local p = obj.getPosition()
+  obj.setRotation({ 0, 180, 0 })
+  obj.setPosition({ p.x, NAUT_HOVER, p.z })
+end
+function onObjectDrop(color, obj)
+  if obj == nil or obj.getGUID() ~= NAUTILUS_GUID then return end
+  Wait.frames(function() floatNautilus(obj) end, 1)
 end
 
 -- ------------------------------------------------------------------ river flow

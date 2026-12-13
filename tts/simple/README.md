@@ -12,6 +12,8 @@ This is the table to use for playtests. Players move every piece by hand. The sc
 - **REDISTRIBUTE** (on each chamber name of the Nautilus board): the blue Sailor Cubes of that chamber move clockwise, one per chamber, until they run out. Red Uprising Cubes and Light Bulbs never move.
 - **RIVER >** (left of each River): the cards of that River slide left to close the gaps, and new face-up cards come in from its stack.
 
+The **Nautilus** floats just above the cards, with no gravity. It stays where you put it, cards can be taken or slide from under it, and you pick it up and move it as usual. Cards do not carry along objects lying on them.
+
 Files:
 - `TS_Save_Mobilis_simple.json` + `.png`: the save. Copy both files into the TTS Saves folder.
 - `mobilis_simple.lua`: the Global script.

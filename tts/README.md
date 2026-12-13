@@ -15,11 +15,9 @@ The rules engine is the same one used by the phone and web app in this repositor
 ## How the table works
 
 - **Right panel:** choose the mode (2–3 players, 4 in teams, solo) and who is Human or AI, then press START. The panel shows whose turn it is, the actions left, each character's conditions (✓/✗) and the last log lines. The full log is in chat.
-- **Rest:** the `REDISTRIBUTE` button next to each Nautilus chamber.
-- **Navigate:** the panel button, then `GO n` on the destination card. In solo, you pick the route step by step with the arrows, then press "Stop here". The Nemesis follows like a tail.
-- **Reclaim / Attack / Declare victory:** the panel buttons. The panel says why an action is not allowed.
+- **Actions are on the Nautilus board:** each chamber name (INNOVATE, ATTACK, REVOLUTION, EXPLORE, NAVIGATE) has a button showing its power. Click it to open that chamber's actions: Navigate (NAVIGATE), Attack (ATTACK), Reclaim (the chamber of the card under the Nautilus) and Rest (redistribute). Navigate then shows `GO n` on the reachable cards; in solo you pick the route step by step with arrows and press "Stop here" in the panel. Declare victory appears in the panel when it is possible.
 - **Choices** appear where they happen: Light Bulb and Sailor on the chambers, quadrant on the Equilibrium, ship on the routes, and route north/south in the panel.
-- The script moves every card, cube and token. Pieces are locked; you do not need to move them by hand.
+- The script moves every card, cube and token after each action. Pieces are not locked: players can pick them up and move them, but the script keeps its own game state and puts pieces back in their place at the next action. Do not merge cards into a deck by hand.
 - Language: IT / EN / SV in the panel header. The notebook has the quick rules.
 
 ## Script layout (`lua/`)

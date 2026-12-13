@@ -818,8 +818,10 @@ local function gridPos(r, c) return { x = colX(c), z = rowZ(r), y = seaTop() + 0
 local SAILOR_SLOTS = { { 0.68, 0.68 }, { -0.68, 0.68 }, { 0.68, -0.68 }, { -0.68, -0.68 }, { 0, 0.98 }, { 0, -0.98 }, { 0.98, 0 }, { -0.98, 0 } }
 local function zonePos(pool, zone, k)        -- k = 0-based nello slot
   if zone == "supply" then
-    local b = SUPPLY[pool]; local col, lay = k % 2, math.floor(k / 2)
-    return { x = b.x + col * 0.9 - 0.45, z = b.z, y = SURF + 0.2 + lay * ((pool == "sailor" or pool == "uprising") and 0.62 or 0.14) }
+    -- riserva distesa in griglia (i pezzi sono liberi: niente pile che cadono)
+    local G2 = { sailor = { -6.4, 4, 0.95 }, uprising = { -2.5, 3, 0.95 }, bulb = { 0.8, 4, 1.25 }, treasure = { 6.2, 4, 1.35 }, warship = { 12.2, 3, 2.0 }, wreck = { 19.0, 3, 2.0 } }
+    local g = G2[pool]; local col, row = k % g[2], math.floor(k / g[2])
+    return { x = g[1] + col * g[3], z = -9.8 - row * g[3], y = SURF + 0.3 }
   elseif zone == "box" then
     return { x = 60 + k * 0.1, z = -60, y = -8 }
   elseif string.sub(zone, 1, 3) == "ch:" then
@@ -899,7 +901,7 @@ local function piecePlaces(S)
     local m = gridPos(S.nemesis.r, S.nemesis.c)
     P["nemesis:1"] = { pos = { x = m.x + 0.9, z = m.z + 0.9, y = m.y + 0.3 }, rot = { 0, 0, 0 } }
   else
-    P["nemesis:1"] = { pos = zonePos("x", "box", 0), rot = { 0, 0, 0 } }
+    P["nemesis:1"] = { pos = zonePos("x", "box", 0), rot = { 0, 0, 0 }, lock = true }
   end
   local mp = mindPoint(S.mind.ring, S.mind.q)
   P["mind:1"] = { pos = { x = mp.x, z = mp.z, y = mp.y + 0.15 }, rot = { 0, 180, 0 } }
@@ -945,7 +947,7 @@ local function spawnKey(key, place)
   elseif kind == "mael" then data = E.clone(MIM_TPL.mael)
   else data = E.clone(MIM_TPL[kind]) end
   data.GMNotes = "mim:" .. key
-  data.Locked = true
+  data.Locked = (place and place.lock) and true or false
   local sc = place and place.scale
   if sc then data.Transform.scaleX = sc; data.Transform.scaleZ = sc end
   local pos = place and place.pos or { x = 0, y = 3, z = 0 }
@@ -957,8 +959,8 @@ end
 local function moveTo(o, place, delay)
   if not o then return end
   local f = function()
-    if o == nil or o.isDestroyed and o.isDestroyed() then return end
-    o.setLock(true)
+    if o == nil or (o.isDestroyed and o.isDestroyed()) then return end
+    o.setLock(place.lock and true or false)
     o.setPositionSmooth({ place.pos.x, place.pos.y, place.pos.z }, false, false)
     o.setRotationSmooth(place.rot, false, false)
     local sc = place.scale or ((string.sub(keyOf(o) or "", 1, 5) == "card:") and 1.7 or nil)
@@ -1010,7 +1012,7 @@ local function assignPool(pool, zones, sowPath)
       taken[zs.zone][s] = true; zs.slot = s
     end
     if zs then
-      local place = { pos = zonePos(pool, zs.zone, zs.slot), rot = { 0, 180, 0 } }
+      local place = { pos = zonePos(pool, zs.zone, zs.slot), rot = { 0, 180, 0 }, lock = (zs.zone == "box") }
       local o = OBJ[k]
       if not o then spawnKey(k, place)
       elseif not samePlace(o, place) then moveTo(o, place, delays[k]) end
@@ -1023,6 +1025,8 @@ function syncTable(sowPath)
   local P = cardPlaces(S)
   for k, v in pairs(piecePlaces(S)) do P[k] = v end
   local d = 0
+  local function alive(o) if o == nil then return false end local ok, d = pcall(function() return o.isDestroyed() end) return ok and not d end
+  for k, o in pairs(OBJ) do if not alive(o) then OBJ[k] = nil end end
   for k, place in pairs(P) do
     local o = OBJ[k]
     if not o then spawnKey(k, place)
@@ -1189,19 +1193,52 @@ local function refreshButtons()
   local R = GEO.naut.w * 0.072
   local P = S.pending
   local hum = human()
+  -- un pulsante sopra la scritta di ogni camera; cliccandolo si aprono le azioni di quella camera
+  local LABEL = { INNOVATE = { 0.250, 0.130 }, ATTACK = { 0.752, 0.130 }, NAVIGATE = { 0.104, 0.870 }, EXPLORE = { 0.637, 0.872 }, REVOLUTION = { 0.893, 0.870 } }
+  local function bp(f) return { x = GEO.naut.cx + (f[1] - 0.5) * GEO.naut.w, z = GEO.naut.cz - (f[2] - 0.5) * GEO.naut.h, y = GEO.naut.top + 0.35 } end
+  local DARK = { color = { 0.06, 0.08, 0.1, 0.85 }, fc = { 0.75, 0.7, 0.55 }, w = 1500 }
+  if UIS.chMenu and (not hum or P or UIS.sel) then UIS.chMenu = nil end
   for _, c in ipairs(CH) do
-    local cc = (function() local p = ({ INNOVATE = { 0.3474, 0.2349 }, ATTACK = { 0.6521, 0.2327 }, REVOLUTION = { 0.7915, 0.7594 }, EXPLORE = { 0.4994, 0.8097 }, NAVIGATE = { 0.2036, 0.7586 } })[c]; return { x = GEO.naut.cx + (p[1] - 0.5) * GEO.naut.w, z = GEO.naut.cz - (p[2] - 0.5) * GEO.naut.h, y = GEO.naut.top } end)()
-    local off = ({ INNOVATE = { 0, -1 }, ATTACK = { 0, -1 }, EXPLORE = { 0, 1 }, REVOLUTION = { 1, 0 }, NAVIGATE = { -1, 0 } })[c]
-    local at = { x = cc.x + off[1] * (R + 2.3), z = cc.z + off[2] * (R + 0.6), y = cc.y }
+    local at = bp(LABEL[c])
     local pw = E.power(c)
     if hum and P and (P.kind == "BULB" or P.kind == "ADD_SAILOR" or P.kind == "LOSE_SAILOR") and E.contains(P.options, c) then
       local lab = (P.kind == "BULB") and L("+ LAMPADINA", "+ LIGHT BULB", "+ GLÖDLAMPA") or ((P.kind == "ADD_SAILOR") and L("+ MARINAIO", "+ SAILOR", "+ SJÖMAN") or L("- MARINAIO", "- SAILOR", "- SJÖMAN"))
-      addButton(nb, at, lab, function() doChoose(c) end, { color = GOLD, fc = { 0.1, 0.07, 0.02 } })
-    elseif hum and not P and not UIS.sel and S.ch[c].s > 0 then
-      addButton(nb, at, "REDISTRIBUTE · " .. pw, function() doAct({ t = "REST", ch = c }) end,
-        { tip = L("Riposa: ridistribuisci ", "Rest: redistribute ", "Vila: omfördela ") .. c, w = 1900 })
+      addButton(nb, at, lab, function() doChoose(c) end, { color = GOLD, fc = { 0.1, 0.07, 0.02 }, w = 1500 })
+    elseif hum and not P and not UIS.sel then
+      local open = (UIS.chMenu == c)
+      addButton(nb, at, c .. " · " .. pw, function() UIS.chMenu = (UIS.chMenu ~= c) and c or nil; refresh() end,
+        { color = open and GOLD or { 0.11, 0.16, 0.23, 0.95 }, fc = open and { 0.1, 0.07, 0.02 } or nil, w = 1500,
+          tip = L("Azioni della camera ", "Actions of the chamber ", "Kammarens handlingar ") .. c })
+      if open then
+        -- voci del menu, verso il centro della plancia
+        local dir = (LABEL[c][2] < 0.5) and -1 or 1          -- in alto: verso il basso; in basso: verso l'alto
+        local items = {}
+        local S2 = S
+        if c == "NAVIGATE" then
+          local ok = (S2.mode == "solo") and #E.navStepTargets({ { S2.naut.r, S2.naut.c } }) > 0 or #E.navTargets() > 0
+          items[#items + 1] = { L("NAVIGA", "NAVIGATE", "NAVIGERA") .. " (" .. pw .. ")", ok and function() UIS.chMenu = nil; mimNav() end }
+        end
+        if c == "ATTACK" then
+          local at2 = E.attackTargets()
+          items[#items + 1] = { L("ATTACCA", "ATTACK", "ATTACKERA") .. " (" .. pw .. " vs " .. E.shield() .. ")", (#at2 > 0) and function() UIS.chMenu = nil; mimAttack() end }
+        end
+        local id = E.cardAt(S2.naut.r, S2.naut.c)
+        if id and E.card(id).type == c then
+          local k = E.reclaimCheck()
+          items[#items + 1] = { L("RECLAMA ", "RECLAIM ", "ÅTERTA ") .. pw .. "/" .. E.requirement(S2.naut.r, S2.naut.c), k.ok and function() UIS.chMenu = nil; doAct({ t = "RECLAIM" }) end, (not k.ok) and T(k.why) or nil }
+        end
+        if S2.ch[c].s > 0 then
+          items[#items + 1] = { L("RIPOSA (ridistribuisci)", "REST (redistribute)", "VILA (omfördela)"), function() UIS.chMenu = nil; doAct({ t = "REST", ch = c }) end }
+        end
+        items[#items + 1] = { "✕", function() UIS.chMenu = nil; refresh() end }
+        for i, it in ipairs(items) do
+          local p = { x = at.x, z = at.z + dir * 1.35 * i, y = at.y }
+          if it[2] then addButton(nb, p, it[1], it[2], { color = GREEN, fc = { 1, 1, 1 }, w = 1900, tip = it[3] })
+          else addButton(nb, p, it[1], nil, { color = { 0.25, 0.25, 0.25, 0.9 }, fc = { 0.7, 0.7, 0.7 }, w = 1900, tip = it[3] }) end
+        end
+      end
     else
-      addButton(nb, at, c .. " · " .. pw, nil, { color = { 0.06, 0.08, 0.1, 0.8 }, fc = { 0.75, 0.7, 0.55 }, w = 1900 })
+      addButton(nb, at, c .. " · " .. pw, nil, DARK)
     end
   end
   if not hum then return end
@@ -1354,15 +1391,7 @@ local function gameXml()
     if type(UIS.sel) == "table" then row = row .. btn("stop", L("Fermati qui", "Stop here", "Stanna här"), "mimStop", { color = "#245a33", off = #UIS.sel.path < 2 }) .. btn("back", L("Indietro", "Back", "Tillbaka"), "mimStepBack", { off = #UIS.sel.path < 2 }) end
     h[#h + 1] = row .. btn("cancel", L("Annulla", "Cancel", "Avbryt"), "mimCancel", { color = "#5a2a2a" }) .. '</HorizontalLayout>'
   else
-    local nav = (S.mode == "solo") and #E.navStepTargets({ { S.naut.r, S.naut.c } }) > 0 or #E.navTargets() > 0
-    local k = E.reclaimCheck(); local id = E.cardAt(S.naut.r, S.naut.c)
-    local recLab = L("Reclama", "Reclaim", "Återta") .. (id and (" «" .. E.card(id).title .. "» " .. ((k.pw or 0) .. "/" .. (k.req or 0))) or "")
-    local at = E.attackTargets()
-    h[#h + 1] = txt(L("Azioni (Riposa = REDISTRIBUTE sulle camere):", "Actions (Rest = REDISTRIBUTE on the chambers):", "Handlingar (Vila = REDISTRIBUTE på kamrarna):"), { fs = 12, color = "#b8b09a" })
-    h[#h + 1] = btn("nav", "Navigate · " .. E.power("NAVIGATE"), "mimNav", { off = not nav, color = "#2a3a5a" })
-    h[#h + 1] = btn("rec", recLab, "mimReclaim", { off = not k.ok, color = "#2a3a5a", tip = (not k.ok and k.why) and T(k.why) or "" })
-    if not k.ok and k.why then h[#h + 1] = txt("   " .. T(k.why), { fs = 11, color = "#c9a0a0" }) end
-    h[#h + 1] = btn("att", L("Attacca una nave", "Attack a Warship", "Attackera ett krigsskepp") .. " · " .. E.power("ATTACK") .. " vs " .. E.shield(), "mimAttack", { off = #at == 0, color = "#5a2a2a" })
+    h[#h + 1] = txt(L("Clicca il nome di una camera sulla plancia del Nautilus per le sue azioni (Naviga, Attacca, Reclama, Riposa).", "Click a chamber name on the Nautilus board for its actions (Navigate, Attack, Reclaim, Rest).", "Klicka på en kammares namn på Nautilus-plancen för dess handlingar."), { fs = 12, color = "#ffd27a" })
     if E.canDeclare() then h[#h + 1] = btn("dec", L("DICHIARA VITTORIA", "DECLARE VICTORY", "UTROPA SEGER"), "mimDeclare", { color = "#7a5a1a", h = 36, fs = 17 }) end
   end
   if UIS.showLog then

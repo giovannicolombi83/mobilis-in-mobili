@@ -89,8 +89,10 @@ local function gridPos(r, c) return { x = colX(c), z = rowZ(r), y = seaTop() + 0
 local SAILOR_SLOTS = { { 0.68, 0.68 }, { -0.68, 0.68 }, { 0.68, -0.68 }, { -0.68, -0.68 }, { 0, 0.98 }, { 0, -0.98 }, { 0.98, 0 }, { -0.98, 0 } }
 local function zonePos(pool, zone, k)        -- k = 0-based nello slot
   if zone == "supply" then
-    local b = SUPPLY[pool]; local col, lay = k % 2, math.floor(k / 2)
-    return { x = b.x + col * 0.9 - 0.45, z = b.z, y = SURF + 0.2 + lay * ((pool == "sailor" or pool == "uprising") and 0.62 or 0.14) }
+    -- riserva distesa in griglia (i pezzi sono liberi: niente pile che cadono)
+    local G2 = { sailor = { -6.4, 4, 0.95 }, uprising = { -2.5, 3, 0.95 }, bulb = { 0.8, 4, 1.25 }, treasure = { 6.2, 4, 1.35 }, warship = { 12.2, 3, 2.0 }, wreck = { 19.0, 3, 2.0 } }
+    local g = G2[pool]; local col, row = k % g[2], math.floor(k / g[2])
+    return { x = g[1] + col * g[3], z = -9.8 - row * g[3], y = SURF + 0.3 }
   elseif zone == "box" then
     return { x = 60 + k * 0.1, z = -60, y = -8 }
   elseif string.sub(zone, 1, 3) == "ch:" then
@@ -170,7 +172,7 @@ local function piecePlaces(S)
     local m = gridPos(S.nemesis.r, S.nemesis.c)
     P["nemesis:1"] = { pos = { x = m.x + 0.9, z = m.z + 0.9, y = m.y + 0.3 }, rot = { 0, 0, 0 } }
   else
-    P["nemesis:1"] = { pos = zonePos("x", "box", 0), rot = { 0, 0, 0 } }
+    P["nemesis:1"] = { pos = zonePos("x", "box", 0), rot = { 0, 0, 0 }, lock = true }
   end
   local mp = mindPoint(S.mind.ring, S.mind.q)
   P["mind:1"] = { pos = { x = mp.x, z = mp.z, y = mp.y + 0.15 }, rot = { 0, 180, 0 } }
@@ -216,7 +218,7 @@ local function spawnKey(key, place)
   elseif kind == "mael" then data = E.clone(MIM_TPL.mael)
   else data = E.clone(MIM_TPL[kind]) end
   data.GMNotes = "mim:" .. key
-  data.Locked = true
+  data.Locked = (place and place.lock) and true or false
   local sc = place and place.scale
   if sc then data.Transform.scaleX = sc; data.Transform.scaleZ = sc end
   local pos = place and place.pos or { x = 0, y = 3, z = 0 }
@@ -228,8 +230,8 @@ end
 local function moveTo(o, place, delay)
   if not o then return end
   local f = function()
-    if o == nil or o.isDestroyed and o.isDestroyed() then return end
-    o.setLock(true)
+    if o == nil or (o.isDestroyed and o.isDestroyed()) then return end
+    o.setLock(place.lock and true or false)
     o.setPositionSmooth({ place.pos.x, place.pos.y, place.pos.z }, false, false)
     o.setRotationSmooth(place.rot, false, false)
     local sc = place.scale or ((string.sub(keyOf(o) or "", 1, 5) == "card:") and 1.7 or nil)
@@ -281,7 +283,7 @@ local function assignPool(pool, zones, sowPath)
       taken[zs.zone][s] = true; zs.slot = s
     end
     if zs then
-      local place = { pos = zonePos(pool, zs.zone, zs.slot), rot = { 0, 180, 0 } }
+      local place = { pos = zonePos(pool, zs.zone, zs.slot), rot = { 0, 180, 0 }, lock = (zs.zone == "box") }
       local o = OBJ[k]
       if not o then spawnKey(k, place)
       elseif not samePlace(o, place) then moveTo(o, place, delays[k]) end
@@ -294,6 +296,8 @@ function syncTable(sowPath)
   local P = cardPlaces(S)
   for k, v in pairs(piecePlaces(S)) do P[k] = v end
   local d = 0
+  local function alive(o) if o == nil then return false end local ok, d = pcall(function() return o.isDestroyed() end) return ok and not d end
+  for k, o in pairs(OBJ) do if not alive(o) then OBJ[k] = nil end end
   for k, place in pairs(P) do
     local o = OBJ[k]
     if not o then spawnKey(k, place)

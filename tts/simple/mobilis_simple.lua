@@ -60,7 +60,7 @@ local ROUTE_Z = { N = 8.35, S = 0.8 }
 local function shipX(s) return -0.24 + 5.92 * s end
 
 -- token images (part of the Steam URL)
-local IMG = { bulb = "5892161F", treasure = "B86DB518", warship = "7E01E3D9", wreck = "E4AB4B34" }
+local IMG = { bulb = "5892161F", treasure = "B86DB518", warship = "warship_front" }   -- Warship: front ship, back Wreck
 
 local GEO = {}
 local memorySet = {}
@@ -377,7 +377,7 @@ local function supplyPos(kind, k)
 end
 function placePieces(players)
   local solo = (players == 1)
-  local groups = { sailor = {}, uprising = {}, bulb = {}, treasure = {}, warship = {}, wreck = {} }
+  local groups = { sailor = {}, uprising = {}, bulb = {}, treasure = {}, warship = {} }
   for _, o in ipairs(getObjects()) do
     local n, im = o.getName(), imgOf(o)
     if n == "Sailor Cubes" then table.insert(groups.sailor, o)
@@ -411,7 +411,6 @@ function placePieces(players)
       put(o, { shipX(s), GEO[SEA_GUID].top + 0.4, ROUTE_Z[R] }, k * 0.05)
     else put(o, supplyPos("warship", k2)); k2 = k2 + 1 end
   end
-  for k, o in ipairs(groups.wreck) do put(o, supplyPos("wreck", k - 1)) end
   -- Mind token in the centre, Nautilus on the first card of River II, Nemesis beside it (solo)
   local grid = slots()
   local mind = getObjectFromGUID(MIND_GUID)

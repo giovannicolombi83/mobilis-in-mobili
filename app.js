@@ -5,9 +5,9 @@ const E = window.MimEngine, AI = window.MimAI;
 const $ = id => document.getElementById(id);
 const S = () => E.getState();
 const CH = E.CH, CH_IT = E.CH_IT;
-const CHAMBER_POS = { INNOVATE: [0.3474, 0.2349], ATTACK: [0.6521, 0.2327], REVOLUTION: [0.7915, 0.7594], EXPLORE: [0.4994, 0.8097], NAVIGATE: [0.2036, 0.7586] };
-const CHAMBER_R = 0.072;
-const EQ_C = [0.4955, 0.4318], EQ_R = [0, 0.0804, 0.136, 0.192], EQ_EDGE = 0.2135;
+const CHAMBER_POS = { INNOVATE: [0.3479, 0.2306], ATTACK: [0.6528, 0.2293], REVOLUTION: [0.7972, 0.7633], EXPLORE: [0.5000, 0.8149], NAVIGATE: [0.2019, 0.7633] };
+const CHAMBER_R = 0.0696;
+const EQ_C = [0.500, 0.438], EQ_R = [0, 0.079, 0.132, 0.188], EQ_EDGE = 0.218;   // plance definitive (MIM Manufacturing, dic 2026)
 const QANG = { NE: -45, SE: 45, SW: 135, NW: -135 };
 const SAVE = 'mim-save-v1', CFG = 'mim-cfg-v1', LANG = 'mim-lang';
 const ui = { busy: false, sel: null, hl: null, anim: null, timer: null };
@@ -367,7 +367,7 @@ $('sea').addEventListener('click', e => {
 
 // ---------- plancia del Nautilus
 function renderNaut(T) {
-  const s = S(); const wrap = $('nautWrap'); const W = wrap.clientWidth, H = wrap.clientHeight || W * 1158 / 1512;
+  const s = S(); const wrap = $('nautWrap'); const W = wrap.clientWidth, H = wrap.clientHeight || W * 2283 / 2991;
   const disp = ui.anim ? ui.anim.disp : null; const hl = ui.hl || {};
   let h = '';
   for (const c of CH) {

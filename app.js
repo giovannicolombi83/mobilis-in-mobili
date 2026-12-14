@@ -316,7 +316,7 @@ function renderSea(T) {
         const id = row.cards[c];
         if (id === null) { h += `<div class="${cls} empty" data-cell="${k}" style="${st}"></div>`; continue; }
         const cd = E.card(id); const req = E.requirement(r, c);
-        h += `<div class="${cls}" data-cell="${k}" style="${st}"><img class="art" src="img/m${id}.jpg" alt="${cd.title}">
+        h += `<div class="${cls}" data-cell="${k}" data-id="${id}" style="${st}"><img class="art" src="img/m${id}.jpg" alt="${cd.title}">
           <span class="rq ${req > cd.req ? 'up' : ''}" style="background:var(--${cd.type})">${CH_IT[cd.type].slice(0, 3)} ${req}</span></div>`;
       } else if (c === ml) {
         h += `<div class="${cls}" data-cell="${k}" style="${st}"><img class="art" src="img/maelstrom.jpg" alt="Maelstrom"></div>`;
@@ -348,9 +348,24 @@ function renderSea(T) {
     const [r, c] = k.split(',').map(Number); const [ax, ay] = mid(r, c);
     h += `<button class="navarrow" data-step="${k}" style="left:${ax}px;top:${ay}px;width:${ad}px;height:${ad}px" aria-label="${L('Vai', 'Go', 'Gå')} ${T.steps[k]}"><svg viewBox="0 0 24 24" style="transform:rotate(${AR[T.steps[k]]}deg)"><path d="M12 3 20.5 12.5H15V21H9V12.5H3.5Z"/></svg></button>`;
   }
-  h += `<img class="tok" src="img/sub.png" style="left:${cx(g, n.c) - g.cw * 0.08}px;top:${cy(g, n.r) + g.ch * 0.36}px;width:${g.cw * 1.16}px;z-index:5" alt="Nautilus">`;
+  // Nautilus fermo al centro dello spazio, come la Nemesis: le carte gli scorrono sotto
+  const nw = g.cw * 1.0, nh = nw * 65 / 220;
+  h += `<img class="tok" src="img/sub.png" style="left:${cx(g, n.c) + (g.cw - nw) / 2}px;top:${cy(g, n.r) + (g.ch - nh) / 2}px;width:${nw}px;z-index:5" alt="Nautilus">`;
   if (nem && nem.c >= 0) h += `<span class="tok" style="left:${cx(g, nem.c) + g.cw * 0.28}px;top:${cy(g, nem.r) + g.ch * 0.3}px;width:${g.cw * 0.44}px;height:${g.cw * 0.44}px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#b98ae0,#5a2483 60%,#2e0f47);border:2px solid #e2c4ff;box-shadow:0 0 8px rgba(170,110,230,.7);z-index:5"></span>`;
+  // posizioni precedenti delle carte, per farle scorrere (le pedine restano ferme sopra)
+  const prev = {}; sea.querySelectorAll('.mc[data-id]').forEach(el => { prev[el.dataset.id] = [parseFloat(el.style.left), parseFloat(el.style.top)]; });
   sea.innerHTML = h; sea._T = T;
+  const moving = [];
+  sea.querySelectorAll('.mc[data-id]').forEach(el => {
+    const p = prev[el.dataset.id]; if (!p) return;
+    const dx = p[0] - parseFloat(el.style.left), dy = p[1] - parseFloat(el.style.top);
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+    el.style.transition = 'none'; el.style.transform = `translate(${dx}px,${dy}px)`; moving.push(el);
+  });
+  if (moving.length) {
+    void sea.offsetWidth;
+    moving.forEach(el => { el.style.transition = 'transform .6s ease'; el.style.transform = ''; });
+  }
 }
 $('sea').addEventListener('click', e => {
   const T = $('sea')._T || {};
